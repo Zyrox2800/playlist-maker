@@ -171,3 +171,7 @@ The test creates an isolated temporary library of placeholder audio filenames, e
 
 The script works locally and does not download songs, upload your library or communicate with online services. Generated playlists and `_state.json` can contain absolute paths and personal song lists. They are excluded by the included `.gitignore`, along with root-level personal song lists and audio files. Keep these files out of public commits and manual uploads.
 
+## License
+
+MIT License
+Made by Zyrox2800
