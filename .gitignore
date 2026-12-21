@@ -1,0 +1,30 @@
+# Local song lists; versioned examples live in examples/.
+/*.[tT][xX][tT]
+!/README.txt
+
+# Generated playlists and cached absolute music paths
+/_state.json
+/playlists/
+*.[mM]3[uU]
+*.[mM]3[uU]8
+
+# Never commit personal audio files
+*.[mM][pP]3
+*.[mM]4[aA]
+*.[fF][lL][aA][cC]
+*.[oO][gG][gG]
+*.[oO][pP][uU][sS]
+*.[wW][aA][vV]
+*.[wW][mM][aA]
+*.[aA][aA][cC]
+*.[aA][iI][fF][fF]
+*.[aA][lL][aA][cC]
+
+# Local editor/OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.log
