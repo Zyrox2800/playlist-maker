@@ -173,5 +173,5 @@ The script works locally and does not download songs, upload your library or com
 
 ## License
 
-MIT License
-Made by Zyrox2800
+- MIT License
+- Made by Zyrox2800
