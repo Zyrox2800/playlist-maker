@@ -1,5 +1,7 @@
 # Playlist Maker
 
+[![Windows smoke tests](https://github.com/Zyrox2800/playlist-maker/actions/workflows/smoke-test.yml/badge.svg)](https://github.com/Zyrox2800/playlist-maker/actions/workflows/smoke-test.yml)
+
 A lightweight Windows PowerShell utility that generates **M3U8 playlists from plain-text song lists** using music files already stored on your computer. No iTunes, subscriptions, third-party modules or online services are required.
 
 ## Features
