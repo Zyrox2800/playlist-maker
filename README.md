@@ -89,15 +89,16 @@ The script maintains `_state.json` alongside itself to remember song-to-file map
 
 | Change | Behaviour |
 | --- | --- |
-| Neither song list nor music library file count changed | Skip the existing playlist. |
+| Song list, library paths and output contents unchanged | Skip the existing playlist. |
 | New tracks appended to the list | Append the new resolved entries when the existing playlist is a matching prefix. |
 | Tracks reordered or removed | Rewrite the playlist in the new order. |
-| Audio file count changes | Retry previously unresolved songs. |
+| Audio paths change (including same-count renames) | Retry unresolved songs and invalidate missing cached paths. |
 | Music library folder changes | Reset the cached state and match again. |
-| Empty list or all songs missing | Leave any existing output playlist untouched. |
+| Empty list | Leave existing output untouched. |
+| All songs missing | Write a header-only playlist rather than retain stale paths. |
 | Source list deleted | Leave the corresponding output playlist in place; remove it manually if desired. |
 
-**Important:** Previously resolved paths are trusted. Renaming or moving audio files, even without changing the file count, may leave cached entries pointing to the old paths. Use `-Rebuild` to force fresh matching. To rematch a single entry without rebuilding everything, remove it from the source list, run the script, then add it back and run again.
+**Important:** Existing valid matches are kept for stability. Moved or deleted files are detected from the library path fingerprint. Use `-Rebuild` if a better match has been added or you want to discard all cached mappings. Modified output files are checked against the source on the next run.
 
 All generated entries use absolute file paths. Simply copying an M3U8 file to another device does not copy the music or guarantee that the paths will work there.
 
@@ -137,7 +138,7 @@ Common status values include `created`, `appended (N)`, `rebuilt`, `reordered`, 
 | Script blocked by Windows | Review the file, then run `Unblock-File -Path .\playlist_maker.ps1`. |
 | Script execution disabled | Check `Get-ExecutionPolicy -List`. If permitted, use `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. Do not change an organisation-managed policy. |
 | Wrong partial match | Use the exact audio filename and run with `-Rebuild`. |
-| Playlist points to moved files | Run with `-Rebuild`. |
+| Playlist points to moved files | Run the script again; use `-Rebuild` to force rematching. |
 | Old or invalid cached state | Run with `-Rebuild` to regenerate the cache. |
 | Parallel matching causes problems | Run with `-NoParallel`. |
 
@@ -165,7 +166,7 @@ Run the smoke test from the repository root:
 .\tests\smoke-test.ps1
 ```
 
-The test creates an isolated temporary library of placeholder audio filenames, exercises matching, missing-song handling, incremental appends, reordered playlists, cache rebuilds and no-state mode, then cleans up its temporary files. It does not read your own music folder. GitHub Actions is configured to run it on Windows with both PowerShell 5.1 and 7 after a push or pull request.
+The test creates an isolated temporary library of placeholder audio filenames, exercises matching, missing-song handling, incremental appends, reordered playlists, cache rebuilds, same-count file moves and no-state mode, then cleans up its temporary files. It does not read your own music folder. GitHub Actions is configured to run it on Windows with both PowerShell 5.1 and 7 after a push or pull request.
 
 ## Privacy and publishing
 

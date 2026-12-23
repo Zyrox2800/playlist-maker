@@ -237,7 +237,7 @@ if (-not $NoState -and (Test-Path -LiteralPath $StateFile)) {
         $state = $null
     }
 }
-if ($state -and ($null -eq $state.musicScan -or $null -eq $state.playlists -or $state.version -ne 1)) {
+if ($state -and ($null -eq $state.musicScan -or $null -eq $state.playlists -or $state.version -ne 2)) {
     Write-Host "Invalid or incompatible state file; starting fresh." -ForegroundColor Yellow
     $state = $null
 }
@@ -270,25 +270,28 @@ for ($i = 0; $i -lt $n; $i++) {
     $paths[$i]    = $files[$i].FullName
 }
 
+# Fingerprint sorted full paths, not just the file count.
+$libraryHash = Get-StringHash ($paths -join "`n")
+$validPaths = [System.Collections.Generic.HashSet[string]]::new([string[]]$paths, [System.StringComparer]::OrdinalIgnoreCase)
 $musicChanged = $true
-if ($state -and $state.musicScan -and $state.musicScan.count -eq $n) {
+if ($state -and $state.musicScan -and $state.musicScan.hash -eq $libraryHash) {
     $musicChanged = $false
 }
 
 if (-not $state) {
     $state = [pscustomobject]@{
-        version   = 1
-        musicScan = [pscustomobject]@{ folder = $MusicFolder; count = $n }
+        version   = 2
+        musicScan = [pscustomobject]@{ folder = $MusicFolder; count = $n; hash = $libraryHash }
         playlists = [pscustomobject]@{}
     }
 } elseif ($musicChanged) {
-    $state.musicScan = [pscustomobject]@{ folder = $MusicFolder; count = $n }
+    $state.musicScan = [pscustomobject]@{ folder = $MusicFolder; count = $n; hash = $libraryHash }
     # Music set changed - drop "previously not found" nulls so they retry.
     foreach ($plProp in @($state.playlists.PSObject.Properties)) {
         $mapping = $plProp.Value.mapping
         if (-not $mapping) { continue }
         foreach ($mProp in @($mapping.PSObject.Properties)) {
-            if ($null -eq $mProp.Value -or -not $mProp.Value.path) {
+            if ($null -eq $mProp.Value -or -not $mProp.Value.path -or -not $validPaths.Contains([string]$mProp.Value.path)) {
                 $mapping.PSObject.Properties.Remove($mProp.Name)
             }
         }
@@ -336,8 +339,18 @@ foreach ($txt in $txtFiles) {
         $psState = $state.playlists.PSObject.Properties[$playlistKey].Value
     }
 
+    # Invalidate cached paths that are no longer in the scanned library.
+    if ($psState -and $psState.mapping) {
+        foreach ($mp in @($psState.mapping.PSObject.Properties)) {
+            if ($mp.Value -and $mp.Value.path -and -not $validPaths.Contains([string]$mp.Value.path)) {
+                $psState.mapping.PSObject.Properties.Remove($mp.Name)
+                $psState.txtHash = ''
+            }
+        }
+    }
+
     # ---- skip unchanged ----
-    if (-not $musicChanged -and $psState -and $null -ne $psState.mapping -and $psState.txtHash -eq $txtHash -and (Test-Path -LiteralPath $playlistPath)) {
+    if (-not $musicChanged -and $psState -and $null -ne $psState.mapping -and $psState.txtHash -eq $txtHash -and $psState.outputHash -and (Test-Path -LiteralPath $playlistPath -PathType Leaf) -and $psState.outputHash -eq (Get-FileHash -LiteralPath $playlistPath -Algorithm SHA256).Hash) {
         $ne = @()
         $missingCount = 0
         if ($psState.mapping) {
@@ -466,6 +479,8 @@ foreach ($txt in $txtFiles) {
     # ---- write ----
     $status = 'unchanged'
     if ($targetEntries.Count -eq 0) {
+        # Do not silently retain stale audio paths when nothing resolves.
+        Write-PlaylistFull -Path $playlistPath -Entries $targetEntries
         $status = 'all-missing'
     } elseif ($existingEntries.Count -eq 0) {
         Write-PlaylistFull -Path $playlistPath -Entries $targetEntries
@@ -491,6 +506,7 @@ foreach ($txt in $txtFiles) {
     }
     $state.playlists | Add-Member -NotePropertyName $playlistKey -NotePropertyValue ([pscustomobject]@{
         txtHash = $txtHash
+        outputHash = if (Test-Path -LiteralPath $playlistPath -PathType Leaf) { (Get-FileHash -LiteralPath $playlistPath -Algorithm SHA256).Hash } else { $null }
         mapping = $newMappingPs
     }) -Force
 
