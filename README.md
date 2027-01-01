@@ -180,3 +180,4 @@ The script works locally and does not download songs, upload your library or com
 
 - MIT License
 - Made by Zyrox2800
+- Thank you!
