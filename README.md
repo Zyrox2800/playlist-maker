@@ -143,6 +143,8 @@ Common status values include `created`, `appended (N)`, `rebuilt`, `reordered`, 
 | Playlist points to moved files | Run the script again; use `-Rebuild` to force rematching. |
 | Old or invalid cached state | Run with `-Rebuild` to regenerate the cache. |
 | Parallel matching causes problems | Run with `-NoParallel`. |
+| Playlist is empty or contains fewer songs than expected | Check the missing-song count in the run summary and confirm the requested filenames exist in your music library. |
+| Playlist works on this PC but not another device | The generated entries are absolute paths. Run the script on the destination PC with its local music folder to regenerate the playlist. |
 
 ## Repository structure
 
